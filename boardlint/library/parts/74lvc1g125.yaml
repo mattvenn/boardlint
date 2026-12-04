@@ -1,0 +1,112 @@
+id: 74lvc1g125
+match:
+  value: ["74LVC1G125*", "SN74LVC1G125*"]
+kind: IC
+class: logic_buffer
+description: "Single bus buffer / line driver, 3-state output, 1.65 to 5.5 V VCC, inputs accept 5.5 V whatever VCC is, SOT-23-5 / SC70-5 / SON / X2SON"
+datasheet: "Texas Instruments SN74LVC1G125 Single Bus Buffer Gate With 3-State Output, SCES223U, April 1999, revised August 2026"
+provenance:
+  source: "https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf (SCES223U, 10 pages, opened 2026-12-04)"
+  verified: true
+  notes: >
+    Page numbers are the datasheet's own. Features p.1: "Supports 5V VCC operation", "Inputs
+    accept voltages to 5.5V", "Provides down translation to VCC", "±24mA output drive at 3.3V",
+    "Low power consumption, 10uA maximum ICC", Ioff live-insertion / back-drive protection.
+    Description p.1: "When OE is low, true data is passed from the A input to the Y output",
+    and "To ensure the high-impedance state during power up or power down, OE should be tied to
+    VCC through a pullup resistor; the minimum value of the resistor is determined by the
+    current-sinking capability of the driver."
+    PINS. Pin Functions p.3, DBV (SOT-23-5) / DCK (SC70-5) / DPW column: 1 OE, 2 A, 3 GND,
+    4 Y, 5 VCC. The DRY and DSF (SON-6) packages put VCC on 6 and leave 5 as NC; this model
+    keys pins by the 5-pin numbering, which is what the SOT-23-5 and SC70-5 footprints use.
+    ABSOLUTE MAXIMUM, section 5.1 p.4: VCC -0.5 to 6.5 V; VI -0.5 to 6.5 V; VO in the
+    high-impedance or power-off state -0.5 to 6.5 V; VO in the high or low state -0.5 V to
+    VCC + 0.5 V; input clamp current -50 mA; output clamp current -50 mA; continuous output
+    current +/-50 mA; continuous current through VCC or GND +/-100 mA.
+    RECOMMENDED OPERATING, section 5.3 p.5: VCC 1.65 to 5.5 V operating (1.5 V data retention
+    only); VIH 0.7 x VCC at VCC 4.5 to 5.5 V, 2.0 V at 3 to 3.6 V, 1.7 V at 2.3 to 2.7 V,
+    0.65 x VCC at 1.65 to 1.95 V; VIL 0.3 x VCC at 4.5 to 5.5 V, 0.8 V at 3 to 3.6 V, 0.7 V
+    at 2.3 to 2.7 V, 0.35 x VCC at 1.65 to 1.95 V; VI 0 to 5.5 V; VO 0 to VCC; IOH/IOL
+    +/-32 mA at VCC = 4.5 V, +/-24 mA at 3 V, +/-16 mA at 2.3 V, +/-4 mA at 1.65 V.
+    ELECTRICAL, section 5.5 p.6: VOH = VCC - 0.1 V at IOH = -100 uA (1.65 to 5.5 V), 3.8 V min
+    at IOH = -32 mA and VCC = 4.5 V, 2.3 V min at -24 mA and 3 V; VOL 0.1 V max at 100 uA,
+    0.55 V max at IOL = 32 mA and VCC = 4.5 V; II +/-5 uA max with VI = 5.5 V or GND;
+    Ioff +/-10 uA with VI or VO = 5.5 V and VCC = 0; IOZ 10 uA max; ICC 10 uA max over
+    1.65 to 5.5 V; delta-ICC 500 uA max per input held at VCC - 0.6 V (VCC 3 to 5.5 V);
+    CI 4 pF typ at 3.3 V. The table prints no TYP value for ICC or delta-ICC, only MAX.
+    SWITCHING, section 5.6 p.6 (CL = 15 pF): tpd A to Y max 3.4 ns at VCC = 5 V +/-0.5 V,
+    3.7 ns at 3.3 V. Section 5.7 p.6 (CL = 30 or 50 pF): tpd max 4 ns at 5 V, ten 5 ns,
+    tdis 4.2 ns. Operating characteristics 5.9 p.7: Cpd 21 pF typ outputs enabled at 5 V,
+    4 pF disabled, f = 10 MHz, 25 C.
+    DECOUPLING, section 8.3 p.14, quoted: "Verify that each VCC terminal has a good bypass
+    capacitor to prevent power disturbance. For the SN74LVC1G125, a 0.1uF bypass capacitor is
+    recommended." Layout guidelines 8.4.1 p.14 say to place it "near the positive supply
+    terminal of the device" with "an electrically short ground return path", but print no
+    distance in millimetres, so no max_mm is recorded here and boardlint's own default applies.
+    JUDGEMENT CALLS, for the reviewer:
+    (1) i_typ_ma is the 10 uA ICC MAXIMUM, because section 5.5 gives no typical for it. It is
+    therefore a ceiling on the quiescent current, not a typical value; the real figure at room
+    temperature is far lower. i_max_ma = 0.010 + 0.500, ICC plus one input held at an
+    intermediate level (delta-ICC), which is the worst case for a part driven by 3.3 V logic
+    while running on 5 V.
+    (2) vih_frac / vil_frac are the VCC = 4.5 to 5.5 V rows (0.7 and 0.3). Applied to a 3.3 V
+    rail they give 2.31 / 0.99 V where the datasheet's own 3 to 3.6 V rows are 2.0 / 0.8 V, so
+    the model is slightly pessimistic at 3.3 V and never optimistic. thresholds_at_3v3 below
+    records the datasheet's actual 3.3 V numbers.
+    (3) voh_frac 0.84 is 3.8 / 4.5 at IOH = -32 mA, the fully loaded figure. Into a CMOS input
+    the -100 uA row applies instead and VOH is VCC - 0.1 V (0.98 of VCC).
+    (4) The OE pull-up in the description is NOT written as a hard require. It is conditional:
+    it matters only for designs that need the output high-impedance through power-up or
+    power-down. A board that ties OE low on purpose, so the buffer is always enabled, is not
+    violating the datasheet. It is recorded as a require with a `when:` clause, which boardlint
+    shows but does not evaluate.
+    (5) tolerant_5v is true in the specific sense the datasheet means: VI is rated 0 to 5.5 V
+    independently of VCC (section 5.3), which is what makes this part a down-translator. The
+    OUTPUT is not 5 V tolerant while driving: VO is limited to VCC + 0.5 V in the high or low
+    state, and only reaches 6.5 V in the high-impedance or power-off state (section 5.1).
+
+supplies:
+  - pins: ["#5", VCC]
+    vmin: 1.65                # operating; 1.5 V is data retention only (section 5.3)
+    vmax: 5.5
+    abs_max: 6.5              # section 5.1
+    i_typ_ma: 0.01            # ICC MAX, 10 uA: section 5.5 prints no typical (see judgement call 1)
+    i_max_ma: 0.51            # 0.010 ICC + 0.500 delta-ICC, one input at VCC - 0.6 V, VCC 3 to 5.5 V
+    decoupling:
+      - {c_min: 100n, count: 1, note: "section 8.3: 'a 0.1uF bypass capacitor is recommended'; 8.4.1 asks for it near the VCC terminal with a short ground return, but states no distance"}
+
+io:
+  vih_frac: 0.7               # VCC = 4.5 to 5.5 V (section 5.3); see judgement call 2
+  vil_frac: 0.3
+  voh_frac: 0.84              # 3.8 V at IOH = -32 mA, VCC = 4.5 V; VCC - 0.1 V at -100 uA
+  abs_max: 6.5                # inputs, section 5.1
+  tolerant_5v: true           # VI rated 0 to 5.5 V whatever VCC is (section 5.3); outputs are not, see judgement call 5
+
+pins:
+  "#1":
+    name: OE
+    role: enable
+    active: low               # OE low passes A to Y; OE high puts Y in high impedance
+    drive: input
+    abs_max: 6.5
+    internal_pull: none
+    require:
+      - {pullup: {max: 100k}, when: "only for designs that need Y high-impedance through power-up or power-down; a board that ties OE low to keep the buffer always enabled is fine", note: "datasheet p.1: 'To ensure the high-impedance state during power up or power down, OE should be tied to VCC through a pullup resistor'"}
+  "#2":
+    name: A
+    drive: input
+    abs_max: 6.5
+    internal_pull: none
+  "#3": {name: GND, role: gnd}
+  "#4":
+    name: Y
+    drive: tri_state
+    abs_max_over_supply: 0.5  # high or low state: VO up to VCC + 0.5 V; 6.5 V only in high-Z or power-off
+    i_out_ma: 32              # IOH / IOL at VCC = 4.5 V (24 mA at 3 V)
+    i_out_abs_max_ma: 50      # continuous output current, section 5.1
+  "#5": {name: VCC, role: power_in}
+
+logic:
+  function: "Y = A when OE is low; Y high-impedance when OE is high"
+  tpd_ns: 3.4                 # A to Y max, VCC = 5 V +/-0.5 V, CL = 15 pF (3.7 ns at 3.3 V); 4 ns at CL = 30-50 pF
+  thresholds_at_3v3: {vih: 2.0, vil: 0.8}

@@ -1,0 +1,174 @@
+id: teensy-3.2
+match:
+  value: ["Teensy 3.2*", "Teensy3.2*", "TEENSY_3.2*", "TEENSY-3.2*"]
+kind: IC
+class: mcu_module
+description: "PJRC Teensy 3.2: MK20DX256VLH7 (Cortex-M4, 72 MHz, 256 kB flash, 64 kB RAM), on-board 3.3 V regulator, USB mini-B, 34 digital I/O of which 24 on the 2 x 14 breadboard rows. Digital pins are 5 V tolerant."
+datasheet: "PJRC Teensy 3.2 pin assignment card, front side, card7a_rev3; PJRC Teensy 3.2 product page; PJRC Teensy Technical Specifications comparison table"
+provenance:
+  source: "https://www.pjrc.com/teensy/card7a_rev3_web.pdf (front side) and card7b_rev3_web.pdf (back side); https://www.pjrc.com/store/teensy32.html; https://www.pjrc.com/teensy/techspecs.html; https://www.pjrc.com/teensy/schematic.html. All opened 2026-12-04."
+  verified: true
+  notes: >
+    "CARD" is the Teensy 3.2 pin assignment card, front side (card7a_rev3, the file the pinout
+    page links under the heading "Teensy 3.2 Pins"). "STORE" is the Teensy 3.2 product page.
+    "SPECS" is the Tech Specs comparison table, whose Teensy 3.2 column is the fourth of eight
+    (2.0, ++2.0, LC, 3.2, 3.5, 3.6, 4.0, 4.1; identified by the RAM row reading 64 kB).
+    POWER. CARD, top of the right-hand column, prints the three power pins verbatim as
+    "Vin (3.6 to 6.0 volts)", "AGND" and "3.3V (250 mA max)". STORE "3.3V Power": "Teensy 3.2
+    has a voltage regulator which reduces the 5V VUSB / VIN power to 3.3V for use by the main
+    processor and most other parts. Additional circuitry may be powered from the 3.3V pin. The
+    recommended maximum for external 3.3V usage is 250mA. When power is not applied to VUSB or
+    VIN, it is possible to run by externally applying 3.3V power." STORE "VIN Pin": "When USB
+    power is not used, 5V power may be applied to the VIN pin. Because VIN & VUSB are
+    connected, power should not be applied to VIN while a USB cable is used, to prevent the
+    possibility of power flowing back into your computer. Alternately, a pair of pads on the
+    bottom side may be cut apart, to separate VUSB from VIN". STORE "AGND & GND Pins":
+    "Teensy 3.2 has 3 GND pins and 1 AGND pin ... The AGND pin is meant only for the grounds
+    from sensitive analog signals."
+    I/O. SPECS, Teensy 3.2 column: Digital I/O 34 pins, Breadboard I/O 24 pins, Voltage Output
+    3.3 V, Current Output 10 mA, Voltage Input "5V Tolerant", Interrupts 34 pins. SPECS
+    "Digital Input Voltage": "5V Tolerant means the pins expects a 3.3V signal, but is designed
+    to allow up to 5 volts." SPECS "Digital Output Current": "These numbers are the recommended
+    maximum, which are design guidelines ... These maximums allow 0.5V drop within the chip. For
+    example, when running from 3.3V power and delivering the full 10 mA maximum, a pin may
+    output 2.8V." STORE "Digital Input Pins": "Teensy 3.2 pins accept 0 to 5V signals. The pins
+    are 5V tolerant. Do not drive any digital pin higher than 5V." STORE "5 Volt Tolerance":
+    "Analog input pins which have digital capability are 5 volt tolerant, even when the
+    digitial features are not used. When driven higher than AREF, these pins measure the
+    maximum reading. Analog input pins without digitial (A10, A11, A12, A13, A14) are not 5V
+    tolerant. Do not drive analog-only pins higher than 3.3V." STORE: "All digital pins have
+    optional pullup and pulldown resistors." STORE "Analog Range & Reference Voltage": "By
+    default, AREF is 3.3V due to a resistor."
+    ANALOG. SPECS, Teensy 3.2 column: Analog Input 21 pins, 2 converters, 13 bit usable
+    resolution, 2 programmable gain amplifiers, Touch Sensing 12 pins, 3 comparators.
+    PIN FUNCTIONS. From CARD, which is a drawing: the right-hand column reads, top to bottom,
+    "23 A9 Touch PWM", "22 A8 Touch PWM", "21 A7 RX1 CS PWM", "20 A6 CS PWM", "19 A5 SCL0
+    Touch", "18 A4 SDA0 Touch", "17 A3 SDA0 Touch", "16 A2 SCL0 Touch", "15 A1 CS Touch",
+    "14 A0 SCK", "13 (LED) SCK"; the left-hand column reads "GND, 0, 1, 2, 3, 4, TX1 5, 6,
+    RX3 7, TX3 8, RX2 9, TX2 10, 11, 12", with "RX1 / TX1" against 0 and 1, "CAN Bus" against
+    3 and 4, and the SPI labels "DOUT / DIN / CS" against 10, 11 and 12. The bottom-side pads
+    CARD names are A14/DAC, Program, GND, 3.3V and VBat.
+    JUDGEMENT CALLS, for the reviewer:
+    (1) HOW THE SUPPLY IS MODELLED, and this is the point of the model. The 3.3V pin is an
+    OUTPUT, the on-board regulator's, not a supply input. It is the only `supplies` entry, so
+    that boardlint judges the I/O pins against the 3.3 V domain; VIN is deliberately NOT a
+    `supplies` entry, because a 6 V supply domain would make the checker treat every 3.3 V
+    GPIO as a 6 V output. xiao-esp32-s3-plus.yaml and rp2350-zero.yaml do the same. Without
+    this, `power.unpowered` reports a Teensy whose 3.3V pin feeds the board as having an
+    unpowered supply pin, which is backwards.
+    (2) NO SUPPLY CURRENT IS RECORDED. PJRC's "Power Consumption" section on the product page
+    is an empty placeholder reading "(info here)", and neither CARD nor SPECS gives a figure
+    for what the board itself draws. i_typ_ma / i_max_ma are therefore left out rather than
+    guessed, so the droop simulation and the rail budget will skip this part and say so.
+    (3) NO LOGIC THRESHOLDS ARE RECORDED. PJRC publishes no VIH / VIL for the board, and the
+    NXP K20 sub-family datasheet (K20P64M72SF1) could not be opened from this session: nxp.com
+    answered HTTP 404. boardlint's own io defaults (0.75 / 0.25 of the rail) therefore apply,
+    which against a 3.3 V rail give 2.48 / 0.83 V. Those are stricter than the K20's published
+    0.7 / 0.3 x VDD, so the model is pessimistic here and never optimistic. A reviewer with the
+    K20 datasheet to hand should add vih_frac 0.7 and vil_frac 0.3 and cite its table.
+    (4) voh_frac 0.85 is 2.8 / 3.3, SPECS' own worked example at the full 10 mA. It is the
+    heavily loaded figure; into a high-impedance CMOS input the pin reaches the rail.
+    (5) abs_max 5.0 on the I/O defaults is STORE's "Do not drive any digital pin higher than
+    5V", not a datasheet absolute maximum. PJRC states no figure above 5 V, so 5.0 is treated
+    as the limit.
+    (6) PINS ARE KEYED BY DIGITAL PIN NUMBER, not by An. On an Eagle-imported Teensy symbol the
+    analog aliases are not reliable: the board this model was first run against has its pad
+    "14/A0" carrying the pin NAME "14/A1", so a model keyed "A1" would match both pin 14 and
+    pin 15. Numbers are unambiguous; boardlint splits a pin name such as "18/A4/T/SDA0" on "/"
+    and matches any part of it.
+    (7) alt: lists hold only the fixed peripheral functions printed on CARD. CARD is a graphic,
+    so the association of the SPI "CS" labels with pins 10, 15, 20 and 21, and of "Touch" with
+    pins 0 and 1, is read from label positions and should be checked against the card by a
+    reviewer. Pins 2, 6 and 11 can also serve as SPI0 CS on this chip; that is not printed on
+    CARD and so is not recorded. mcu.touch_pins holds the nine touch pins on the breadboard
+    rows; SPECS counts 12 in total, the other three being bottom-side pads (25, 32, 33) that a
+    24-pin symbol does not reach.
+    (8) Teensy 3.1 is NOT matched. It shares this pinout, but its 3.3 V budget differs and PJRC
+    gives it its own, earlier card (card5a_rev7). A 3.1 should get its own model.
+    Not expressible in the schema: the VUSB-to-VIN link pads, whose state decides whether
+    powering VIN back-feeds the USB host; it is recorded under errata and module: instead.
+
+supplies:
+  - pins: ["3.3V"]
+    vmin: 3.0                 # see judgement call 2: no PJRC figure; the pin is an OUTPUT at 3.3 V
+    vmax: 3.6
+    abs_max: 3.6
+    note: "Output of the on-board regulator, not a supply input. 250 mA max for external loads (CARD, STORE). It may instead be driven from outside when VUSB and VIN are unpowered (STORE)."
+
+io:
+  voh_frac: 0.85              # 2.8 V of 3.3 V at the full 10 mA (SPECS worked example); the rail itself into a CMOS input
+  abs_max: 5.0                # "Do not drive any digital pin higher than 5V" (STORE); see judgement call 5
+  tolerant_5v: true           # digital pins and analog pins with digital capability (SPECS, STORE)
+  i_pin_ma: 10                # recommended maximum per pin, allowing 0.5 V drop in the chip (SPECS)
+
+pins:
+  "3.3V":
+    role: power_out
+    vout_v: 3.3
+    i_out_max_ma: 250         # "The recommended maximum for external 3.3V usage is 250mA" (STORE; CARD prints "3.3V (250 mA max)")
+    note: "Regulated output of the on-board regulator. Can be used as an input only when nothing powers VUSB or VIN (STORE)."
+  VIN:
+    role: power_in
+    vmin: 3.6                 # CARD: "Vin (3.6 to 6.0 volts)"
+    vmax: 6.0
+    note: "Tied to VUSB unless the pads on the bottom side are cut: applying power here while USB is connected can push current back into the host (STORE)."
+  GND:  {role: gnd}
+  AGND: {role: gnd, note: "For the grounds of sensitive analog signals only; normal digital returns belong on GND (STORE)."}
+  "0":  {role: gpio, alt: [uart_rx], note: "RX1 (Serial1). Touch."}
+  "1":  {role: gpio, alt: [uart_tx], note: "TX1 (Serial1). Touch."}
+  "2":  {role: gpio}
+  "3":  {role: gpio, note: "CAN TX (CAN Bus, CARD). PWM."}
+  "4":  {role: gpio, note: "CAN RX (CAN Bus, CARD). PWM."}
+  "5":  {role: gpio, alt: [uart_tx], note: "Alternate TX1. PWM."}
+  "6":  {role: gpio, note: "PWM."}
+  "7":  {role: gpio, alt: [uart_rx], note: "RX3 (Serial3)."}
+  "8":  {role: gpio, alt: [uart_tx], note: "TX3 (Serial3)."}
+  "9":  {role: gpio, alt: [uart_rx], note: "RX2 (Serial2). PWM."}
+  "10": {role: gpio, alt: [uart_tx, spi_ctrl_cs], note: "TX2 (Serial2). SPI0 CS. PWM."}
+  "11": {role: gpio, alt: [spi_mosi], note: "SPI0 MOSI (DOUT on CARD)."}
+  "12": {role: gpio, alt: [spi_miso], note: "SPI0 MISO (DIN on CARD)."}
+  "13": {role: gpio, alt: [spi_ctrl_sck], note: "SPI0 SCK. Also the on-board LED (CARD: '13 (LED)'), so the pin already carries a load."}
+  "14": {role: gpio, alt: [spi_ctrl_sck], note: "A0. Alternate SPI0 SCK."}
+  "15": {role: gpio, alt: [spi_ctrl_cs], note: "A1. SPI0 CS. Touch."}
+  "16": {role: gpio, alt: [i2c_scl], note: "A2. Alternate SCL0. Touch."}
+  "17": {role: gpio, alt: [i2c_sda], note: "A3. Alternate SDA0. Touch."}
+  "18": {role: gpio, alt: [i2c_sda], note: "A4. SDA0 (Wire). Touch."}
+  "19": {role: gpio, alt: [i2c_scl], note: "A5. SCL0 (Wire). Touch."}
+  "20": {role: gpio, alt: [spi_ctrl_cs], note: "A6. SPI0 CS. PWM."}
+  "21": {role: gpio, alt: [uart_rx, spi_ctrl_cs], note: "A7. Alternate RX1. SPI0 CS. PWM."}
+  "22": {role: gpio, note: "A8. Touch. PWM."}
+  "23": {role: gpio, note: "A9. Touch. PWM."}
+
+regulator:                    # the on-board 3.3 V regulator, as seen from the pins
+  type: ldo
+  vin: VIN
+  vout: "3.3V"
+  vout_v: 3.3
+  i_external_max_ma: 250      # PJRC's recommended maximum for external loads; the regulator's own rating is not published
+  note: "PJRC does not name the part in the Teensy 3.2 schematic notes. The MCP1825 mentioned on that page belongs to the Teensy 2.0 and Teensy++ 2.0 sections, not to the 3.2, so no part number is recorded here."
+
+module:
+  usb_vbus_pin: VUSB          # a bottom-side pad, not on the 24-pin breadboard symbol
+  vbus_to_vin_link: true      # linked as shipped; cut the pads to power VIN while USB is connected (STORE)
+
+mcu:
+  chip: MK20DX256VLH7
+  aref_default_v: 3.3         # "By default, AREF is 3.3V due to a resistor" (STORE)
+  adc1_pins: ["14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]   # A0 to A9, the analog pins on the breadboard rows
+  touch_pins: ["0", "1", "15", "16", "17", "18", "19", "22", "23"]          # the nine on the breadboard rows; SPECS counts 12 in all
+  not_5v_tolerant: [A10, A11, A12, A13, A14]   # analog-only pins, bottom side: "Do not drive analog-only pins higher than 3.3V" (STORE)
+  pins_not_on_breadboard_rows: "A10 to A14 (A14 is the DAC), Program, VBat, VUSB, 24 to 33 and the reset test point: bottom-side pads and the second row, which a 24-pin symbol does not reach"
+
+errata:
+  - id: vusb-vin-linked-as-shipped
+    summary: "VIN and VUSB are joined by a pair of pads on the underside, linked as shipped. Feeding VIN from a board supply while a USB cable is plugged in can push current back into the host; the pads must be cut to power VIN safely alongside USB, and the VIN trace runs through an inner layer so cutting too deep severs it."
+    source: "https://www.pjrc.com/store/teensy32.html section 'VIN Pin'"
+    severity: warning
+  - id: analog-only-pins-not-5v-tolerant
+    summary: "A10 to A14 are analog-only and are NOT 5 V tolerant, unlike every pin with digital capability. Driving them above 3.3 V can damage the part. They are bottom-side pads, so a symbol showing only the breadboard rows hides the distinction."
+    source: "https://www.pjrc.com/store/teensy32.html section '5 Volt Tolerance'"
+    severity: info
+  - id: pin-13-has-the-onboard-led
+    summary: "Pin 13 drives the on-board LED as well as serving as SPI0 SCK, so it is already loaded and is pulled towards a defined level at reset by that circuit. Using it as SCK or as an input needs that load taken into account."
+    source: "https://www.pjrc.com/teensy/card7a_rev3_web.pdf (pin 13 printed as '13 (LED)')"
+    severity: info
