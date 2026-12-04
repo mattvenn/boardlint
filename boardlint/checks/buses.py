@@ -9,12 +9,60 @@ from ..power import supply_net_of, _pins_named
 
 
 # ----------------------------------------------------------------------------- UART
+_UART_NET = re.compile(r'(^|[_/\-.])[TR]XD?\d*($|[_/\-.])', re.I)
+
+
+def _uart_alt(p):
+    """The one UART direction a modelled MCU pin can take, or ''.  A pin whose alt list offers both
+    is no evidence of either."""
+    if p.role != 'gpio':
+        return ''
+    cand = {a for a in (p.spec.get('alt') or []) if a in ('uart_tx', 'uart_rx')}
+    return cand.pop() if len(cand) == 1 else ''
+
+
+def uart_dir(p, nets, pins):
+    """'uart_tx' / 'uart_rx' for a pin that has the role outright, and for a free MCU pin whose model
+    gives it exactly one UART direction on a net that is a UART net anyway.
+
+    An MCU pin is a GPIO until the design uses it, so `alt:` says only which direction the pin COULD
+    take.  It is read as the direction the pin DOES take once something else settles that the net is
+    a UART: another pin on it with a real UART role, or the net's own name.  Without this a modelled
+    MCU is worse than an unmodelled one -- the pin name heuristic gives 8/TX3 the uart_tx role, while
+    an accurate model makes the same pin a gpio and the TX-TX check goes quiet.
+    """
+    if p.role in ('uart_tx', 'uart_rx'):
+        return p.role
+    alt = _uart_alt(p)
+    if alt and (any(q.role in ('uart_tx', 'uart_rx') for q in pins) or any(_UART_NET.search(n) for n in nets)):
+        return alt
+    return ''
+
+
+def _uart_groups(d):
+    """Signal groups worth testing as a UART: those holding a pin with a UART role, and those where a
+    modelled MCU pin offers a UART direction on a net named like TX or RX.  ``role_groups`` alone
+    misses the second kind, which is every link between two modelled MCUs."""
+    seen = set()
+    for c in d.components.values():
+        if c.dnp:
+            continue
+        for p in c.pins.values():
+            if not p.net or p.net in seen:
+                continue
+            if p.role in ('uart_tx', 'uart_rx') or (_uart_alt(p) and _UART_NET.search(p.net)):
+                nets, _ = signal_group(d, p.net)
+                seen |= nets
+                yield frozenset(nets), group_pins(d, nets)
+
+
 @check('uart.direction', 'protocol', doc='UART TX must meet RX, never TX-TX or RX-RX')
 def uart_direction(d):
-    for nets, pins, _ in role_groups(d, ('uart_tx', 'uart_rx')):
-        tx = [p for p in pins if p.role == 'uart_tx']
-        rx = [p for p in pins if p.role == 'uart_rx']
-        other = [p for p in pins if p.role not in ('uart_tx', 'uart_rx') and p.comp.kind not in PASSIVE_KINDS]
+    for nets, pins in _uart_groups(d):
+        dirs = [(p, uart_dir(p, nets, pins)) for p in pins]
+        tx = [p for p, r in dirs if r == 'uart_tx']
+        rx = [p for p, r in dirs if r == 'uart_rx']
+        other = [p for p, r in dirs if not r and p.comp.kind not in PASSIVE_KINDS]
         net = sorted(nets)[0]
         if len({p.comp.ref for p in tx}) >= 2:
             yield F('uart.direction', 'error', f"UART TX wired to TX on {net}",
@@ -32,9 +80,11 @@ def uart_direction(d):
             continue
         # net named from the other end's point of view: worth one look when it leaves the board
         conns = [p for p in other if p.comp.kind == 'CONN']
-        for p in tx + rx:
-            want = 'RX' if p.role == 'uart_tx' else 'TX'
-            mine = 'TX' if p.role == 'uart_tx' else 'RX'
+        for p, r in dirs:
+            if not r:
+                continue
+            want = 'RX' if r == 'uart_tx' else 'TX'
+            mine = 'TX' if r == 'uart_tx' else 'RX'
             if any(re.search(rf'(^|[_/\-]){want}D?\d*($|[_/\-])', n, re.I) and not re.search(rf'(^|[_/\-]){mine}D?\d*($|[_/\-])', n, re.I)
                    for n in nets) and (conns or len(pins) > 1):
                 yield F('uart.direction', 'info', f"{p.label} ({mine}) is on a net named like {want}",

@@ -121,3 +121,39 @@ def test_pin_name_against_net_name():
     fz.reanalyse(d)
     errs = [f.title for f in run(d, only=['net.name_mismatch'])[0]]
     assert len(errs) == 2 and all('U3.2' in t for t in errs)      # the multi-function pin 26 is not judged
+
+
+def _modelled_mcu_pair(tx_pins=('8', '10'), net='ADF_RX', rx_name='RX'):
+    """Two modelled Teensy 3.2 boards and one unmodelled serial peripheral on a single net.  The
+    Teensy pins are GPIOs whose model gives them one UART direction (`alt: [uart_tx]`); the
+    peripheral's pin gets uart_rx from its name alone."""
+    d = Design(name='uart-alt')
+    for ref, pin in (('PRIMARY', tx_pins[0]), ('SECONDARY', tx_pins[1])):
+        fz.add_part(d, ref, 'Teensy 3.2', {pin: (pin, 'bidirectional', net),
+                                           '3.3V': ('3.3V', 'power_out', '+3V3'),
+                                           'GND': ('GND', 'power_in', 'GND')})
+    fz.add_part(d, 'U3', 'SOMEAUDIO', {'1': (rx_name, 'input', net),
+                                       '2': ('VIN', 'power_in', '+3V3'), '3': ('GND', 'power_in', 'GND')})
+    fz.reanalyse(d)
+    return d
+
+
+def test_modelled_mcu_keeps_the_tx_tx_check():
+    """An accurate MCU model must not cost coverage.  Both Teensy pins are `role: gpio` with
+    `alt: [uart_tx]`, so matching on p.role alone finds no transmitter and the clash goes quiet."""
+    d = _modelled_mcu_pair()
+    assert [c.model['id'] for c in d.components.values() if c.model] == ['teensy-3.2'] * 2
+    assert {p.role for p in d.components['PRIMARY'].pins.values()} == {'gpio', 'power_out', 'gnd'}
+    fs, log = run(d, no_sim=True)
+    assert not [l for l in log if l[1] == 'crashed'], log
+    assert any('TX wired to TX' in f.title for f in fs if f.severity == 'error'), \
+        [(f.check, f.title) for f in fs]
+
+
+def test_gpio_with_no_uart_alt_is_not_read_as_a_uart():
+    """Pins 2 and 6 of a Teensy carry no UART alternate function, so two of them on one net are
+    just two GPIOs: no UART finding, whatever the net is called."""
+    d = _modelled_mcu_pair(tx_pins=('2', '6'), net='LED_EN', rx_name='IN')
+    fs, log = run(d, no_sim=True)
+    assert not [l for l in log if l[1] == 'crashed'], log
+    assert not [f for f in fs if f.check.startswith('uart.')], [(f.check, f.title) for f in fs]
